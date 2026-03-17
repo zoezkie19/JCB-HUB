@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCB HUB - System Integrated</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+    <script src="https://pl28930175.effectivegatecpm.com/79/85/c0/7985c00a128f517be2cd595380279c1a.js"></script>
+
+    <style>
+        body { background-color: #001529; color: white; font-family: sans-serif; -webkit-user-select: none; user-select: none; }
+        .card { background: rgba(255, 255, 255, 0.05); border-radius: 24px; border: 1px solid rgba(255,255,255,0.1); }
+        .hidden { display: none; }
+        canvas { background: #fff; border-radius: 8px; margin: 0 auto; display: block; border: 2px solid #ddd; }
+        .tab-btn.active { border-bottom: 3px solid #eab308; color: #eab308; opacity: 1; }
+        .tab-btn { opacity: 0.5; transition: 0.3s; }
+        table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        th, td { border: 1px solid rgba(255,255,255,0.1); padding: 8px; text-align: center; }
+        th { background: rgba(255,255,255,0.05); color: #eab308; }
+    </style>
+</head>
+<body class="p-4 min-h-screen">
+
+    <div id="authBox" class="max-w-md mx-auto mt-10 space-y-4 hidden">
+        <h1 class="text-4xl font-black text-yellow-500 text-center italic tracking-tighter">JCB HUB</h1>
+        <div class="card p-6 space-y-4">
+            <div class="flex border-b border-white/10 mb-2">
+                <button onclick="switchAuth('login')" id="loginTabBtn" class="tab-btn active flex-1 py-3 font-black uppercase text-xs tracking-widest">Sign In</button>
+                <button onclick="switchAuth('signup')" id="signupTabBtn" class="tab-btn flex-1 py-3 font-black uppercase text-xs tracking-widest">Sign Up</button>
+            </div>
+            <div id="loginForm" class="space-y-3">
+                <input id="l_email" type="email" placeholder="Email Address" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 outline-none">
+                <input id="l_pass" type="password" placeholder="Password" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 outline-none">
+                <button onclick="login()" class="w-full bg-yellow-500 text-black font-black p-4 rounded-2xl mt-2 uppercase">Login</button>
+            </div>
+            <div id="signupForm" class="space-y-3 hidden">
+                <input id="u_name" type="text" placeholder="Username" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 font-bold text-yellow-500 outline-none uppercase">
+                <input id="u_email" type="email" placeholder="Email Address" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 outline-none">
+                <input id="u_pass" type="password" placeholder="Password" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 outline-none">
+                <input id="u_ref" type="text" placeholder="Referral Code (Optional)" class="w-full p-4 bg-gray-800 rounded-2xl border border-gray-700 outline-none">
+                <input id="u_act" type="text" placeholder="Activation Code" class="w-full p-4 bg-yellow-500/10 border border-yellow-500/40 rounded-2xl font-black text-yellow-500 outline-none">
+                <button onclick="register()" class="w-full bg-yellow-500 text-black font-black p-4 rounded-2xl mt-2 uppercase">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="max-w-md mx-auto space-y-4 hidden">
+        
+        <div id="section-home" class="space-y-4">
+            <div class="flex justify-between items-center px-2 pt-4">
+                <h2 id="appTitle" onclick="handleAdminClick()" class="text-2xl font-black text-yellow-500 italic cursor-pointer">JCB HUB</h2>
+                <button onclick="auth.signOut()" class="text-red-500 text-[10px] font-bold px-3 py-1 border border-red-500/20 rounded-full">LOGOUT</button>
+            </div>
+            <div class="card p-8 bg-gradient-to-br from-yellow-500/10 to-transparent space-y-6">
+                <div><p class="text-[10px] text-gray-400 uppercase font-bold">Puretask Balance</p><h3 class="text-5xl font-black text-yellow-500">$<span id="pureBalText">0</span></h3></div>
+                <div class="flex justify-between border-t border-white/5 pt-5">
+                    <div><p class="text-[9px] text-gray-400 uppercase font-bold">Affiliate Balance</p><p class="text-xl font-bold">₱<span id="affBalText">0</span></p></div>
+                    <div class="text-right"><p class="text-[9px] text-gray-400 uppercase font-bold">Total Invite</p><p class="text-xl font-bold"><span id="totalInviteDisplay">0</span></p></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="showSection('earn-menu'); triggerAd();" class="bg-yellow-500 text-black font-black p-5 rounded-3xl uppercase flex justify-between items-center"><span>🚀 Earn Now</span> <span class="text-[10px] opacity-70">Tasks</span></button>
+                <button onclick="showSection('withdraw'); triggerAd();" class="card p-5 font-bold text-gray-300 flex justify-between items-center"><span>💳 Withdrawal</span> <span id="dashStatus">🔴</span></button>
+                <button onclick="showSection('history')" class="card p-5 font-bold text-gray-300 flex justify-between items-center"><span>📜 History</span> <span>→</span></button>
+                <button class="card p-5 font-bold text-gray-600 flex justify-between items-center cursor-not-allowed"><span>🛠️ Services</span> <span class="text-[9px] uppercase">Coming Soon</span></button>
+            </div>
+        </div>
+
+        <div id="section-admin" class="space-y-4 hidden pb-10">
+            <button onclick="showSection('home')" class="text-sm text-gray-400 pt-4">← Back</button>
+            <div class="card p-6 space-y-4 border-yellow-500/30">
+                <div class="text-center space-y-1">
+                    <span class="text-3xl">🛡️</span>
+                    <h2 class="text-xl font-black text-yellow-500 uppercase italic">Admin Control Center</h2>
+                    <p class="text-[8px] text-gray-500 font-bold uppercase tracking-widest">Authorized Personnel Only</p>
+                </div>
+                
+                <div class="space-y-3 pt-4">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase">Activation Code Generator</p>
+                    <div class="flex gap-2">
+                        <input id="newCodeInput" type="text" readonly class="flex-1 p-3 bg-gray-800 rounded-xl border border-gray-700 font-mono text-yellow-500 text-sm outline-none">
+                        <button onclick="generateCode()" class="bg-blue-600 px-4 rounded-xl font-bold text-xs uppercase">Gen</button>
+                    </div>
+                    <button id="saveCodeBtn" onclick="saveCodeToDB()" class="w-full bg-yellow-500 text-black font-black p-3 rounded-xl uppercase text-xs hidden">Save & Copy Code</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-withdraw" class="space-y-4 hidden pb-10">
+            <button onclick="showSection('home')" class="text-sm text-gray-400 pt-4">← Back</button>
+            <div class="card p-6 text-center space-y-5">
+                <div id="withdrawStatusLabel" class="p-3 rounded-2xl font-black text-xs uppercase bg-red-500/10 text-red-500 border border-red-500/20">🔴 Withdrawal Closed</div>
+                <p class="text-[10px] text-gray-400 italic">Withdrawals are only available every Sunday from 8:00 AM to 10:00 AM.</p>
+                <div class="flex border-b border-white/10">
+                    <button id="tabPure" onclick="switchWithdrawTab('pure')" class="tab-btn active flex-1 py-2 font-bold text-[11px]">PURE TASK</button>
+                    <button id="tabAff" onclick="switchWithdrawTab('aff')" class="tab-btn flex-1 py-2 font-bold text-[11px]">AFFILIATE</button>
+                </div>
+                <div class="space-y-4 text-left">
+                    <div id="pureOptions"><select id="pureAmount" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl font-black text-yellow-500 outline-none"><option value="5">$5.00</option><option value="10">$10.00</option><option value="15">$15.00</option><option value="25">$25.00</option></select></div>
+                    <div id="affOptions" class="hidden"><select id="affAmount" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl font-black text-yellow-500 outline-none"><option value="500">₱500.00</option><option value="1000">₱1000.00</option><option value="1500">₱1500.00</option></select></div>
+                    <input id="gcashName" type="text" placeholder="GCash Name" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl font-bold outline-none">
+                    <input id="gcashNum" type="number" placeholder="GCash Number" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl font-bold outline-none">
+                    
+                    <div class="p-4 bg-white/5 rounded-2xl border border-white/5 text-[10px] text-gray-400 leading-relaxed italic">
+                        <p class="font-bold text-yellow-500 mb-1 uppercase tracking-tighter">📌 REMINDER:</p>
+                        <p>Please double-check your payout information before submitting your withdrawal request. Any incorrect information will be the user's responsibility.</p>
+                    </div>
+
+                    <button id="submitPayoutBtn" onclick="requestPayout(); triggerAd();" class="w-full bg-yellow-500 text-black font-black p-5 rounded-3xl uppercase opacity-50 cursor-not-allowed" disabled>Submit Request</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-earn-menu" class="space-y-4 hidden">
+            <button onclick="showSection('home')" class="text-sm text-gray-400 pt-4">← Back</button>
+            <h2 class="text-xl font-black uppercase italic">Select Task</h2>
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="startTask('captcha'); triggerAd();" class="card p-6 border-l-4 border-yellow-500 flex justify-between items-center"><div><p class="font-black">CAPTCHA</p><p class="text-[10px] text-gray-400">5 Solve = +2 Pts</p></div><span>▶</span></button>
+                <button onclick="startTask('math'); triggerAd();" class="card p-6 border-l-4 border-blue-500 flex justify-between items-center"><div><p class="font-black">MATH SOLVING</p><p class="text-[10px] text-gray-400">2 Solve = +1 Pts</p></div><span>▶</span></button>
+            </div>
+        </div>
+
+        <div id="section-earn" class="space-y-4 hidden">
+            <button onclick="backToHome()" class="text-sm text-gray-400 pt-4">← Exit</button>
+            <div class="card p-6 text-center space-y-5">
+                <div class="flex justify-between text-[11px] font-black text-gray-500 uppercase tracking-tight">
+                    <span id="taskTypeLabel">CAPTCHA</span>
+                    <span class="text-yellow-500">SOLVE: <span id="solveCountText">0/5</span></span>
+                    <span>POINTS: <span id="earnPointsLabel" class="text-white">0</span></span>
+                </div>
+                <div id="captchaArea" class="space-y-5">
+                    <div id="mathDisplay" class="text-4xl font-black mb-4 hidden"></div>
+                    <canvas id="captchaCanvas" width="250" height="100"></canvas>
+                    <input id="captchaInput" type="text" placeholder="ANSWER" class="w-full p-4 bg-gray-900 border border-gray-700 rounded-2xl text-center text-2xl font-black outline-none">
+                    <button onclick="handleSubmit(); triggerAd();" class="w-full bg-blue-600 text-white font-black p-5 rounded-3xl uppercase">Submit Answer</button>
+                </div>
+                <div id="timerDisplay" class="hidden py-10">
+                    <p class="text-yellow-500 font-black text-4xl mb-2" id="seconds">30</p>
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold italic">Processing your answer...</p>
+                </div>
+                <div id="feedback" class="min-h-[60px] text-[10px] font-bold uppercase leading-tight px-4"></div>
+            </div>
+        </div>
+
+        <div id="section-history" class="space-y-4 hidden pb-10">
+            <button onclick="showSection('home')" class="text-sm text-gray-400 pt-4">← Back</button>
+            <div class="card p-6 space-y-4">
+                <h2 class="text-xl font-black text-yellow-500 uppercase italic text-center">History</h2>
+                <div class="grid grid-cols-2 gap-2 text-center">
+                    <div class="bg-white/5 p-3 rounded-xl border border-white/5"><p class="text-[8px] uppercase text-gray-400">Total Accumulated Payout</p><p class="text-lg font-black text-yellow-500" id="histTotal">₱0</p></div>
+                    <div class="bg-white/5 p-3 rounded-xl border border-white/5"><p class="text-[8px] uppercase text-gray-400">Total # of Payout</p><p class="text-lg font-black text-yellow-500" id="histCount">0</p></div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table>
+                        <thead><tr><th>Invoice</th><th>Date</th><th>Type</th><th>Amount</th><th>Tax</th><th>Renewal</th><th>Net</th><th>Status</th></tr></thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function triggerAd() { window.open('https://www.effectivegatecpm.com/wg4zyvz0fx?key=d8c1fca3915ad7d33c910adfa5c40e58', '_blank'); }
+
+        const firebaseConfig = { apiKey: "AIzaSyDAVpoRm_J5FwrCH0erTA3HMGdcWEjpGH0", authDomain: "jcb-online-hub.firebaseapp.com", projectId: "jcb-online-hub", storageBucket: "jcb-online-hub.firebasestorage.app", messagingSenderId: "463881053748", appId: "1:463881053748:web:3337ede833ca0a2ad04c61" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let currentCaptcha = "", currentInput = "", cdInterval, userPoints = 0, userSolves = 0, currentMode = "captcha", adminClicks = 0;
+
+        auth.onAuthStateChanged(user => {
+            if (user) { document.getElementById('authBox').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); loadUserData(user.uid); updateWithdrawStatus(); }
+            else { document.getElementById('mainApp').classList.add('hidden'); document.getElementById('authBox').classList.remove('hidden'); }
+        });
+
+        function handleAdminClick() {
+            adminClicks++;
+            if(adminClicks >= 5) {
+                adminClicks = 0;
+                const user = auth.currentUser;
+                if(user && user.email.toLowerCase() === "zoezkie18@gmail.com") { showSection('admin'); alert("🛡️ Welcome Owner!"); } 
+                else { alert("🛡️ Owner only."); }
+            }
+            setTimeout(() => { adminClicks = 0; }, 3000);
+        }
+
+        function generateCode() { const code = "JCB-" + Math.random().toString(36).substr(2, 8).toUpperCase(); document.getElementById('newCodeInput').value = code; document.getElementById('saveCodeBtn').classList.remove('hidden'); }
+        async function saveCodeToDB() { const code = document.getElementById('newCodeInput').value; await db.collection("activationCodes").doc(code).set({ used: false, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); navigator.clipboard.writeText(code); alert("🛡️ Saved!"); }
+
+        async function register() {
+            const n = document.getElementById('u_name').value, e = document.getElementById('u_email').value, p = document.getElementById('u_pass').value, ref = document.getElementById('u_ref').value, act = document.getElementById('u_act').value;
+            if(!n || !e || !p || !act) return alert("Fill all fields!");
+            const actSnap = await db.collection("activationCodes").doc(act).get();
+            if(!actSnap.exists || actSnap.data().used) return alert("Invalid Code!");
+            try {
+                const res = await auth.createUserWithEmailAndPassword(e, p);
+                await db.collection("activationCodes").doc(act).update({ used: true, usedBy: res.user.uid });
+                await db.collection("users").doc(res.user.uid).set({ username: n, pureTaskBalance: 0, affiliateBalance: 0, totalPoints: 0, currentSolves: 0, totalInvites: 0, referredBy: ref || "none" });
+            } catch(err) { alert(err.message); }
+        }
+
+        async function login() { const e = document.getElementById('l_email').value, p = document.getElementById('l_pass').value; try { await auth.signInWithEmailAndPassword(e, p); } catch(err) { alert(err.message); } }
+
+        function loadUserData(uid) {
+            db.collection("users").doc(uid).onSnapshot(doc => {
+                if(doc.exists) {
+                    const d = doc.data();
+                    userPoints = d.totalPoints || 0; userSolves = d.currentSolves || 0;
+                    document.getElementById('pureBalText').innerText = d.pureTaskBalance || 0;
+                    document.getElementById('affBalText').innerText = d.affiliateBalance || 0;
+                    document.getElementById('totalInviteDisplay').innerText = d.totalInvites || 0;
+                    document.getElementById('earnPointsLabel').innerText = userPoints;
+                    document.getElementById('solveCountText').innerText = userSolves + (currentMode === 'captcha' ? "/5" : "/2");
+                    loadHistory(uid);
+                }
+            });
+        }
+
+        function startTask(mode) { currentMode = mode; showSection('earn'); document.getElementById('taskTypeLabel').innerText = mode.toUpperCase(); drawTask(); }
+        function drawTask() {
+            document.getElementById('captchaArea').classList.remove('hidden'); document.getElementById('timerDisplay').classList.add('hidden');
+            document.getElementById('captchaInput').value = "";
+            if(currentMode === "captcha") {
+                document.getElementById('mathDisplay').classList.add('hidden'); document.getElementById('captchaCanvas').classList.remove('hidden');
+                drawHardCaptcha();
+            } else {
+                document.getElementById('captchaCanvas').classList.add('hidden'); document.getElementById('mathDisplay').classList.remove('hidden');
+                const n1 = Math.floor(Math.random()*50), n2 = Math.floor(Math.random()*50);
+                currentCaptcha = (n1 + n2).toString(); document.getElementById('mathDisplay').innerText = `${n1} + ${n2} = ?`;
+            }
+        }
+
+        function drawHardCaptcha() {
+            const canvas = document.getElementById('captchaCanvas'), ctx = canvas.getContext('2d'), chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+            currentCaptcha = ""; ctx.clearRect(0,0,canvas.width, canvas.height);
+            for(let i=0; i<6; i++) { ctx.strokeStyle = `rgb(${Math.random()*255},${Math.random()*255},${Math.random()*255})`; ctx.beginPath(); ctx.moveTo(Math.random()*canvas.width, Math.random()*canvas.height); ctx.lineTo(Math.random()*canvas.width, Math.random()*canvas.height); ctx.stroke(); }
+            ctx.font = "bold 50px Courier New";
+            for(let i=0; i<5; i++) {
+                const char = chars.charAt(Math.floor(Math.random()*chars.length));
+                currentCaptcha += char; ctx.save(); ctx.translate(35 + i*40, 60); ctx.rotate((Math.random()-0.5)*0.3);
+                ctx.fillStyle = `rgb(${Math.random()*150},${Math.random()*150},${Math.random()*150})`; ctx.fillText(char, 0, 0); ctx.restore();
+            }
+        }
+
+        function handleSubmit() {
+            currentInput = document.getElementById('captchaInput').value.trim(); if(!currentInput) return;
+            document.getElementById('captchaArea').classList.add('hidden'); document.getElementById('timerDisplay').classList.remove('hidden');
+            let sec = 30; document.getElementById('seconds').innerText = sec;
+            cdInterval = setInterval(() => { sec--; document.getElementById('seconds').innerText = sec; if(sec <= 0) { clearInterval(cdInterval); validateAnswer(); } }, 1000);
+        }
+
+        async function validateAnswer() {
+            const fb = document.getElementById('feedback');
+            const limit = currentMode === 'captcha' ? 5 : 2;
+            const reward = currentMode === 'captcha' ? 2 : 1;
+            if(currentInput === currentCaptcha) {
+                fb.innerHTML = "✅ Correct!"; fb.className = "text-green-500 font-bold px-4";
+                const userRef = db.collection("users").doc(auth.currentUser.uid);
+                const doc = await userRef.get();
+                let ns = (doc.data().currentSolves || 0) + 1, np = doc.data().totalPoints || 0, pureAdd = 0;
+                if(ns >= limit) { ns = 0; np += reward; if(np >= 1000) { np = 0; pureAdd = 1; } }
+                await userRef.update({ currentSolves: ns, totalPoints: np, pureTaskBalance: firebase.firestore.FieldValue.increment(pureAdd) });
+            } else { fb.innerHTML = "❌ Incorrect!"; fb.className = "text-red-400 font-bold px-4"; }
+            setTimeout(() => { drawTask(); fb.innerText = ""; }, 4000);
+        }
+
+        function updateWithdrawStatus() {
+            const now = new Date(); const isOpen = (now.getDay() === 0 && now.getHours() >= 8 && now.getHours() < 10);
+            const label = document.getElementById('withdrawStatusLabel'), btn = document.getElementById('submitPayoutBtn'), dashIcon = document.getElementById('dashStatus');
+            if(isOpen) {
+                label.innerText = "🟢 Withdrawal Open"; label.className = "p-3 rounded-2xl font-black text-xs uppercase bg-green-500/10 text-green-500 border border-green-500/20";
+                btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); dashIcon.innerText = "🟢";
+            } else { label.innerText = "🔴 Withdrawal Closed"; btn.disabled = true; dashIcon.innerText = "🔴"; }
+        }
+
+        async function requestPayout() {
+            const type = activeWithdrawTab, amount = parseInt(type === 'pure' ? document.getElementById('pureAmount').value : document.getElementById('affAmount').value);
+            const name = document.getElementById('gcashName').value.trim(), num = document.getElementById('gcashNum').value.trim();
+            if(!name || !num) return alert("Fill GCash Info!");
+            const userRef = db.collection("users").doc(auth.currentUser.uid), doc = await userRef.get();
+            const bal = type === 'pure' ? doc.data().pureTaskBalance : doc.data().affiliateBalance;
+            if(bal < amount) return alert("Insufficient balance!");
+            const histSize = (await db.collection("payouts").where("uid", "==", auth.currentUser.uid).get()).size;
+            await db.collection("payouts").add({ uid: auth.currentUser.uid, invoice: "#"+(histSize+1), dateRequest: new Date().toLocaleDateString(), type: type === 'pure' ? 'Puretask' : 'Affiliate', amount: (type==='pure'?'$':'₱')+amount, status: "Pending", timestamp: firebase.firestore.FieldValue.serverTimestamp() });
+            const upd = {}; upd[type==='pure'?'pureTaskBalance':'affiliateBalance'] = firebase.firestore.FieldValue.increment(-amount);
+            await userRef.update(upd); alert("Request Sent!"); showSection('home');
+        }
+
+        async function loadHistory(uid) {
+            const snap = await db.collection("payouts").where("uid", "==", uid).orderBy("timestamp", "desc").get();
+            const body = document.getElementById('historyTableBody'); body.innerHTML = "";
+            snap.forEach(doc => { const d = doc.data(); body.innerHTML += `<tr><td>${d.invoice}</td><td>${d.dateRequest}</td><td>${d.type}</td><td>${d.amount}</td><td>-</td><td>-</td><td>-</td><td class="text-yellow-500">${d.status}</td></tr>`; });
+            document.getElementById('histCount').innerText = snap.size;
+        }
+
+        let activeWithdrawTab = "pure";
+        function switchWithdrawTab(t) { activeWithdrawTab = t; document.getElementById('tabPure').classList.toggle('active', t==='pure'); document.getElementById('tabAff').classList.toggle('active', t==='aff'); document.getElementById('pureOptions').classList.toggle('hidden', t!=='pure'); document.getElementById('affOptions').classList.toggle('hidden', t!=='aff'); }
+        function showSection(id) { ['home', 'earn', 'withdraw', 'history', 'earn-menu', 'admin'].forEach(s => document.getElementById('section-'+s).classList.add('hidden')); document.getElementById('section-'+id).classList.remove('hidden'); }
+        function backToHome() { clearInterval(cdInterval); showSection('home'); }
+        function switchAuth(t) { document.getElementById('loginForm').classList.toggle('hidden', t!=='login'); document.getElementById('signupForm').classList.toggle('hidden', t==='login'); document.getElementById('loginTabBtn').classList.toggle('active', t==='login'); document.getElementById('signupTabBtn').classList.toggle('active', t!=='login'); }
+    </script>
+</body>
+</html>
